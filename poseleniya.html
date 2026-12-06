@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Поселения — поле 2×2</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c100e;
+      --panel: #141c18;
+      --line: rgba(214, 196, 150, 0.2);
+      --text: #e8f0ea;
+      --muted: #a9bdb1;
+      --gold: #e7d3a1;
+      --danger: #e07a72;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(1000px 520px at 12% -10%, rgba(64, 110, 78, 0.35), transparent 55%),
+        radial-gradient(800px 480px at 100% 100%, rgba(64, 84, 120, 0.22), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 16px 22px 12px;
+    }
+
+    h1 {
+      display: flex;
+      align-items: center;
+      margin: 0;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    h1::before {
+      content: "";
+      width: 14px;
+      height: 14px;
+      margin-right: 12px;
+      border-radius: 2px;
+      background: linear-gradient(135deg, #f0d7a2, #2f9e6b);
+      transform: rotate(45deg);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+
+    header p {
+      margin: 8px 0 0;
+      max-width: 68ch;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 332px;
+      gap: 16px;
+      padding: 0 16px 16px;
+    }
+
+    .board-wrap {
+      position: relative;
+      touch-action: none;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: #101815;
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.28);
+    }
+
+    .board-label,
+    .board-foot {
+      position: absolute;
+      z-index: 2;
+      pointer-events: none;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .board-label { top: 14px; left: 16px; }
+    .board-foot {
+      left: 16px;
+      bottom: 14px;
+      letter-spacing: 0.04em;
+      text-transform: none;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    svg { display: block; max-width: 100%; max-height: 100%; }
+
+    .cell {
+      stroke: rgba(214, 196, 150, 0.28);
+      stroke-width: 1.25;
+      stroke-linejoin: miter;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.08s linear;
+      cursor: crosshair;
+    }
+
+    .marquee {
+      fill: rgba(243, 212, 138, 0.18);
+      stroke: #f3d48a;
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    body:not(.is-dragging) .cell:hover { fill: #345444; }
+
+    .tile {
+      stroke: rgba(255, 255, 255, 0.28);
+      stroke-width: 1.25;
+      stroke-linejoin: miter;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .outline {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.42);
+      stroke-width: 1.75;
+      stroke-linejoin: miter;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .settlement { cursor: grab; }
+    .settlement.is-selected .outline { stroke: #f3d48a; stroke-width: 2.75; }
+    .settlement.is-source { opacity: 0.32; }
+
+    .preview { pointer-events: none; }
+    .preview.valid .outline { stroke: #f6e2a8; stroke-width: 2.4; }
+    .preview.invalid .outline {
+      stroke: #ffc9c4;
+      stroke-width: 2.4;
+      stroke-dasharray: 6 5;
+    }
+
+    .map-border {
+      fill: none;
+      stroke: rgba(231, 211, 161, 0.72);
+      stroke-width: 1.75;
+      stroke-linejoin: miter;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    aside {
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(20, 28, 24, 0.94);
+    }
+
+    .kicker {
+      margin: 0;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    aside .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .palette {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #355043;
+      border-radius: 14px;
+      background: #1b2822;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .card:hover { border-color: #6d8f7a; }
+    .card.is-armed {
+      border-color: var(--tone);
+      box-shadow: 0 0 0 1px var(--tone);
+    }
+
+    .mark { width: 48px; height: 48px; }
+    .mark svg { display: block; width: 48px; height: 48px; }
+    .card .name { display: block; font-size: 16px; font-weight: 800; }
+    .card .size { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+    .plus {
+      width: 44px;
+      height: 44px;
+      border: 1px solid #4d6d5c;
+      border-radius: 12px;
+      background: #24362c;
+      color: var(--text);
+      font: inherit;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .plus:hover { border-color: var(--tone); color: #fff; }
+
+    .size-form { display: flex; flex-direction: column; gap: 8px; }
+    .size-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .size-row label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .size-row input {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid #3d5c4c;
+      border-radius: 10px;
+      background: #101815;
+      color: var(--text);
+      font: inherit;
+      font-weight: 800;
+      touch-action: manipulation;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #101815;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .actions { display: flex; flex-direction: column; gap: 8px; }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #3d5c4c;
+      background: #24362c;
+      color: var(--text);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn:hover:not(:disabled) { border-color: #8fb39e; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.quiet {
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .help {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    #chip {
+      position: fixed;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      background: #101814;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      color: white;
+      font-size: 13px;
+      font-weight: 800;
+      pointer-events: none;
+      transform: translate(14px, -32px);
+    }
+
+    #chip.show { display: flex; }
+    #chip.bad { border-color: var(--danger); color: #ffd7d4; }
+    #chip i {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+    }
+
+    #toast {
+      position: fixed;
+      z-index: 40;
+      left: 50%;
+      bottom: 22px;
+      padding: 10px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      background: #241816;
+      color: #ffe8e4;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+    body.is-selecting, body.is-selecting * { cursor: crosshair !important; }
+
+    @media (max-width: 980px) {
+      body { height: auto; min-height: 100%; overflow: auto; }
+      main { grid-template-columns: 1fr; }
+      .board-wrap { height: min(72vh, calc(100svh - 230px)); min-height: 260px; }
+      .actions {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        z-index: 25;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(16, 22, 18, 0.96);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      #toast { bottom: calc(168px + env(safe-area-inset-bottom)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Поселения</h1>
+      <p>Поле из квадратов, повёрнутых на 45°. Поселение занимает ромб 2×2: перетащите карточку или нажмите «+».</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="board-wrap" id="board-wrap">
+      <div class="board-label">Игровое поле</div>
+      <svg id="board" role="application" aria-label="Поле поселений"></svg>
+      <div class="board-foot" id="board-foot">Поле 50×50 · поселение = 2×2</div>
+    </section>
+
+    <aside>
+      <p class="kicker">Новые поселения</p>
+      <p class="lead">Перетащите карточку на поле или нажмите «+». Карточки не расходуются.</p>
+      <div class="palette" id="palette"></div>
+
+      <form class="size-form" id="size-form">
+        <p class="kicker">Размер поля</p>
+        <div class="size-row">
+          <label>Ширина
+            <input id="cols-input" name="cols" type="number" min="2" max="80" step="1" value="50" inputmode="numeric">
+          </label>
+          <label>Высота
+            <input id="rows-input" name="rows" type="number" min="2" max="80" step="1" value="50" inputmode="numeric">
+          </label>
+        </div>
+        <button class="btn" id="apply-size" type="submit">Применить размер</button>
+      </form>
+
+      <div class="stats">
+        <div class="stat"><span>На поле</span><strong id="count">0</strong></div>
+        <div class="stat"><span>Выбрано</span><strong id="selected">—</strong></div>
+      </div>
+
+      <div class="actions">
+        <div class="action-row">
+          <button class="btn" id="copy" type="button" disabled>Копировать</button>
+          <button class="btn" id="paste" type="button" disabled>Вставить</button>
+        </div>
+        <button class="btn" id="remove" type="button" disabled>Убрать выбранное</button>
+        <button class="btn quiet" id="clear" type="button" disabled>Очистить поле</button>
+      </div>
+      <p class="help">Рамка, перетаскивание и «+» работают и пальцем. Ctrl/Cmd+C и Ctrl/Cmd+V копируют и вставляют выделение — на телефоне те же кнопки. Delete снимает выбранные. Размер и объекты сохраняются в браузере.</p>
+    </aside>
+  </main>
+
+  <div id="chip" aria-hidden="true"><i></i><span></span></div>
+  <div id="toast" role="status"></div>
+
+  <script>
+    /**
+     * Клетка (c, r) — квадрат под 45°, нарисованный ромбом.
+     * Сосед (c+1, r) лежит вправо-вниз, сосед (c, r+1) — влево-вниз.
+     * Поселение занимает кластер 2×2; якорь — его верхняя клетка.
+     */
+    let cols = 50
+    let rows = 50
+    const PAD = 18
+    const DRAG_SLOP = 5
+    const SVG_NS = 'http://www.w3.org/2000/svg'
+
+    const TYPES = [
+      { id: 'village', name: 'Деревня', place: 'деревню', color: '#2f9e6b' },
+      { id: 'town', name: 'Город', place: 'город', color: '#e0a045' },
+    ]
+
+    const ICONS = {
+      village: ['M4 11.2 12 4l8 7.2V20H4V11.2Z'],
+      town: ['M2 21V10l5-4.2L12 10V21H2Z', 'M12 21V8l5-4.6L22 8V21H12Z'],
+    }
+
+    const STORAGE_KEY = 'poseleniya-board'
+    const MIN_SIZE = 2
+    const MAX_SIZE = 80
+
+    const EMPTY = ['#1a2820', '#1e2d24', '#19261f', '#213229']
+
+    const svg = document.getElementById('board')
+    const wrap = document.getElementById('board-wrap')
+    const chip = document.getElementById('chip')
+    const countEl = document.getElementById('count')
+    const selectedEl = document.getElementById('selected')
+    const removeBtn = document.getElementById('remove')
+    const clearBtn = document.getElementById('clear')
+    const copyBtn = document.getElementById('copy')
+    const pasteBtn = document.getElementById('paste')
+
+    const defs = svgEl('defs')
+    const bg = svgEl('rect', { fill: 'url(#bg)' })
+    const gridLayer = svgEl('g', { id: 'grid' })
+    const borderLayer = svgEl('g', { id: 'border' })
+    const settlementLayer = svgEl('g', { id: 'settlements' })
+    const previewLayer = svgEl('g', { id: 'preview' })
+    svg.append(defs, bg, gridLayer, borderLayer, settlementLayer, previewLayer)
+    buildDefs()
+
+    let G = null
+    let settlements = []
+    let nextId = 1
+    let selectedIds = new Set()
+    let clipboard = null
+    let drag = null
+    let toastTimer = 0
+
+    const colsInput = document.getElementById('cols-input')
+    const rowsInput = document.getElementById('rows-input')
+
+    loadState()
+
+    const palette = document.getElementById('palette')
+    for (const type of TYPES) {
+      const card = document.createElement('div')
+      card.className = 'card'
+      card.dataset.type = type.id
+      card.style.setProperty('--tone', type.color)
+      card.innerHTML = `<span class="mark">${footprintSvg(type.color)}</span><span><span class="name">${type.name}</span><span class="size">2×2 клетки</span></span>`
+      const plus = document.createElement('button')
+      plus.type = 'button'
+      plus.className = 'plus'
+      plus.textContent = '+'
+      plus.setAttribute('aria-label', `Поставить ${type.place} на первое свободное место`)
+      plus.addEventListener('pointerdown', (event) => event.stopPropagation())
+      plus.addEventListener('click', () => placeNew(type.id))
+      card.append(plus)
+      card.addEventListener('dragstart', (event) => event.preventDefault())
+      card.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return
+        startDrag(event, { mode: 'add', typeId: type.id })
+      })
+      palette.append(card)
+    }
+
+    svg.addEventListener('contextmenu', (event) => event.preventDefault())
+    document.addEventListener('contextmenu', (event) => {
+      if (event.target.closest?.('.card, #board, .actions')) event.preventDefault()
+    })
+
+    svg.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return
+      const group = event.target.closest?.('.settlement')
+      if (!group) {
+        startDrag(event, { mode: 'marquee', previousSelection: new Set(selectedIds) })
+        return
+      }
+      const id = Number(group.dataset.id)
+      const grabbed = settlements.find((item) => item.id === id)
+      if (!selectedIds.has(id)) selectedIds = new Set([id])
+      const origins = settlements
+        .filter((item) => selectedIds.has(item.id))
+        .map((item) => ({ id: item.id, typeId: item.typeId, c: item.c, r: item.r }))
+      syncSelection()
+      updateHud()
+      startDrag(event, {
+        mode: 'move',
+        id,
+        typeId: grabbed.typeId,
+        grabC: grabbed.c,
+        grabR: grabbed.r,
+        origins,
+      })
+    })
+
+    copyBtn.addEventListener('click', () => copySelected())
+    pasteBtn.addEventListener('click', () => pasteClipboard())
+    removeBtn.addEventListener('click', () => removeSelected())
+    clearBtn.addEventListener('click', () => {
+      if (!settlements.length) return
+      settlements = []
+      selectedIds = new Set()
+      renderSettlements()
+      updateHud()
+      saveState()
+      toast('Поле очищено')
+    })
+    document.getElementById('size-form').addEventListener('submit', (event) => {
+      event.preventDefault()
+      applySize()
+    })
+
+    window.addEventListener('keydown', (event) => {
+      if (event.target.matches?.('input, textarea')) {
+        if (event.key === 'Escape') event.target.blur()
+        return
+      }
+      const command = (event.metaKey || event.ctrlKey) && !event.altKey
+      if (command && event.code === 'KeyC') {
+        event.preventDefault()
+        if (!event.repeat) copySelected()
+        return
+      }
+      if (command && event.code === 'KeyV') {
+        event.preventDefault()
+        if (!event.repeat) pasteClipboard()
+        return
+      }
+      if (event.key === 'Escape') {
+        if (drag) endDrag(event, false)
+        selectedIds = new Set()
+        syncSelection()
+        updateHud()
+      }
+      if (event.key === 'Backspace') event.preventDefault()
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedIds.size) {
+        removeSelected()
+      }
+    })
+
+    new ResizeObserver(() => layout()).observe(wrap)
+    layout()
+    updateHud()
+
+    function buildDefs() {
+      const gradient = svgEl('radialGradient', { id: 'bg', cx: '50%', cy: '42%', r: '70%' })
+      gradient.append(
+        svgEl('stop', { offset: '0%', 'stop-color': '#24382c' }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#101714' }),
+      )
+      const shadow = svgEl('filter', { id: 'shadow', x: '-40%', y: '-40%', width: '180%', height: '180%' })
+      shadow.append(svgEl('feDropShadow', {
+        dx: '0',
+        dy: '3',
+        stdDeviation: '2.4',
+        'flood-color': '#000000',
+        'flood-opacity': '0.4',
+      }))
+      defs.append(gradient, shadow)
+    }
+
+    function layout() {
+      const availW = wrap.clientWidth - 8
+      const availH = wrap.clientHeight - 8
+      const inner = Math.min(availW, availH)
+      if (inner < 80) return
+      const span = cols + rows
+      let cell = Math.floor((2 * (inner - 2 * PAD)) / span)
+      cell = Math.max(4, Math.min(48, cell))
+      if (cell % 2) cell -= 1
+      const h = cell / 2
+      const width = 2 * PAD + span * h
+      const height = width
+      if (G && G.cellSize === cell && G.cols === cols && G.rows === rows) return
+      G = {
+        cellSize: cell,
+        h,
+        cols,
+        rows,
+        originX: PAD + rows * h,
+        originY: PAD + h,
+        width,
+        height,
+      }
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+      svg.setAttribute('width', String(width))
+      svg.setAttribute('height', String(height))
+      bg.setAttribute('width', String(width))
+      bg.setAttribute('height', String(height))
+      selfCheck()
+      renderGrid()
+      renderSettlements()
+      updateFoot()
+      if (drag?.moved) applyMove()
+    }
+
+    function renderGrid() {
+      replaceChildren(gridLayer)
+      replaceChildren(borderLayer)
+      for (let r = 0; r < rows; r += 1) {
+        for (let c = 0; c < cols; c += 1) {
+          const center = cellCenter(c, r)
+          gridLayer.append(svgEl('polygon', {
+            class: 'cell',
+            'data-c': c,
+            'data-r': r,
+            points: pointsAttr(diamond(center.x, center.y, G.h - gap())),
+            fill: EMPTY[(c * 2 + r) % EMPTY.length],
+          }))
+        }
+      }
+      borderLayer.append(svgEl('polygon', {
+        class: 'map-border',
+        points: pointsAttr(mapOutline()),
+      }))
+    }
+
+    function renderSettlements() {
+      replaceChildren(settlementLayer)
+      for (const settlement of settlements) {
+        settlementLayer.append(buildCluster(settlement.typeId, settlement.c, settlement.r, {
+          label: settlementLabel(settlement),
+          id: settlement.id,
+          selected: selectedIds.has(settlement.id),
+          source: Boolean(drag?.moved && drag.mode === 'move' && drag.origins?.some((item) => item.id === settlement.id)),
+        }))
+      }
+    }
+
+    function renderPreview(choice, typeId, valid) {
+      replaceChildren(previewLayer)
+      if (!choice) return
+      const label = drag.mode === 'move'
+        ? settlementLabel(settlements.find((item) => item.id === drag.id))
+        : `${typeById(typeId).name} ${nextSerial(typeId)}`
+      const group = buildCluster(typeId, choice.ac, choice.ar, {
+        label,
+        ghost: true,
+        valid,
+      })
+      previewLayer.append(group)
+    }
+
+    function buildCluster(typeId, ac, ar, options) {
+      const type = typeById(typeId)
+      const group = svgEl('g', { class: options.ghost ? `preview ${options.valid ? 'valid' : 'invalid'}` : 'settlement' })
+      if (!options.ghost) {
+        group.dataset.id = String(options.id)
+        if (options.selected) group.classList.add('is-selected')
+        if (options.source) group.classList.add('is-source')
+        if (G.cellSize >= 18) group.setAttribute('filter', 'url(#shadow)')
+        group.append(svgEl('title', {}, `${options.label}. Перетащите, чтобы передвинуть`))
+      }
+      const offsets = [[0, 0, 0.16], [1, 0, 0.05], [0, 1, -0.03], [1, 1, -0.14]]
+      for (const [dc, dr, light] of offsets) {
+        const center = cellCenter(ac + dc, ar + dr)
+        group.append(svgEl('polygon', {
+          class: 'tile',
+          points: pointsAttr(diamond(center.x, center.y, G.h - gap())),
+          fill: shade(type.color, light),
+        }))
+      }
+      if (options.ghost && !options.valid) {
+        group.append(svgEl('polygon', {
+          points: pointsAttr(outerDiamond(ac, ar)),
+          fill: 'rgba(160, 42, 42, 0.34)',
+        }))
+      }
+      group.append(svgEl('polygon', {
+        class: 'outline',
+        points: pointsAttr(outerDiamond(ac, ar)),
+      }))
+      group.append(buildBadge(clusterCenter(ac, ar), typeId))
+      return group
+    }
+
+    function buildBadge(center, typeId) {
+      const badge = svgEl('g', { class: 'badge', transform: `translate(${center.x} ${center.y})` })
+      if (G.cellSize < 8) return badge
+      badge.append(iconGraphic(typeId, G.cellSize * 0.9))
+      return badge
+    }
+
+    function iconGraphic(typeId, pixelSize) {
+      const scale = pixelSize / 24
+      const graphic = svgEl('g', {
+        transform: `translate(${-pixelSize / 2} ${-pixelSize / 2}) scale(${scale})`,
+        fill: '#ffffff',
+      })
+      for (const d of ICONS[typeId]) graphic.append(svgEl('path', { d }))
+      return graphic
+    }
+
+    function startDrag(event, payload) {
+      if (drag) return
+      event.preventDefault()
+      const svgPoint = clientToSvg(event.clientX, event.clientY)
+      drag = {
+        ...payload,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        originX: event.clientX,
+        originY: event.clientY,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        svgX: svgPoint.x,
+        svgY: svgPoint.y,
+        moved: false,
+        anchor: null,
+        valid: false,
+        reason: null,
+        raf: 0,
+        captureEl: event.currentTarget,
+      }
+      document.body.classList.add(payload.mode === 'marquee' ? 'is-selecting' : 'is-dragging')
+      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* поле всё равно слушает window */ }
+      window.addEventListener('pointermove', onMove, { passive: false })
+      window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointercancel', onCancel)
+    }
+
+    function onMove(event) {
+      if (!drag || event.pointerId !== drag.pointerId) return
+      event.preventDefault()
+      drag.clientX = event.clientX
+      drag.clientY = event.clientY
+      if (drag.raf) return
+      drag.raf = requestAnimationFrame(() => {
+        if (!drag) return
+        drag.raf = 0
+        applyMove()
+      })
+    }
+
+    function applyMove() {
+      if (!drag) return
+      const distance = Math.hypot(drag.clientX - drag.originX, drag.clientY - drag.originY)
+      if (distance >= DRAG_SLOP) drag.moved = true
+      if (!drag.moved) return
+
+      if (drag.mode === 'marquee') {
+        const point = clientToSvg(drag.clientX, drag.clientY)
+        drag.endX = point.x
+        drag.endY = point.y
+        renderMarquee(drag.svgX, drag.svgY, point.x, point.y)
+        selectedIds = new Set(settlementsInside(drag.svgX, drag.svgY, point.x, point.y).map((item) => item.id))
+        syncSelection()
+        updateHud()
+        return
+      }
+
+      const movingCount = drag.origins?.length || 1
+      chip.classList.add('show')
+      chip.classList.toggle('bad', false)
+      chip.style.left = `${drag.clientX}px`
+      chip.style.top = `${drag.clientY}px`
+      chip.querySelector('i').style.background = typeById(drag.typeId).color
+      chip.querySelector('span').textContent = movingCount > 1 ? countLabel(movingCount) : typeById(drag.typeId).name
+      syncCards()
+      syncSelection()
+
+      const point = clientToSvg(drag.clientX, drag.clientY + (drag.pointerType === 'touch' ? -48 : 0))
+      const hit = cellFromPoint(point.x, point.y)
+      if (!hit.inside) {
+        drag.anchor = null
+        drag.valid = false
+        drag.reason = 'outside'
+        replaceChildren(previewLayer)
+        return
+      }
+
+      if (drag.mode === 'move') {
+        const ignore = new Set(drag.origins.map((item) => item.id))
+        const choice = chooseAnchor(point.x, point.y, ignore)
+        const dc = choice.ac - drag.grabC
+        const dr = choice.ar - drag.grabR
+        drag.anchor = { c: choice.ac, r: choice.ar }
+        drag.delta = { c: dc, r: dr }
+        drag.reason = groupShiftReason(drag.origins, dc, dr)
+        drag.valid = drag.reason === 'ok'
+        chip.classList.toggle('bad', !drag.valid)
+        renderGroupPreview(drag.origins, dc, dr, drag.valid)
+        return
+      }
+
+      const choice = chooseAnchor(point.x, point.y, null)
+      drag.anchor = { c: choice.ac, r: choice.ar }
+      drag.valid = choice.inBounds && choice.free
+      drag.reason = !choice.inBounds ? 'edge' : !choice.free ? 'occupied' : 'ok'
+      chip.classList.toggle('bad', !drag.valid)
+      renderPreview(choice, drag.typeId, drag.valid)
+    }
+
+    function onUp(event) {
+      if (!drag || event.pointerId !== drag.pointerId) return
+      drag.clientX = event.clientX
+      drag.clientY = event.clientY
+      if (drag.raf) cancelAnimationFrame(drag.raf)
+      drag.raf = 0
+      applyMove()
+      endDrag(event, true)
+    }
+    function onCancel(event) { endDrag(event, false) }
+
+    function endDrag(event, commit) {
+      if (!drag || (event.pointerId != null && event.pointerId !== drag.pointerId)) return
+      const current = drag
+      if (current.raf) cancelAnimationFrame(current.raf)
+      drag = null
+      document.body.classList.remove('is-dragging', 'is-selecting')
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      try { current.captureEl.releasePointerCapture(current.pointerId) } catch { /* захват мог не включиться */ }
+      chip.classList.remove('show', 'bad')
+      replaceChildren(previewLayer)
+      syncCards()
+
+      if (current.mode === 'marquee') {
+        if (!commit) selectedIds = current.previousSelection
+        else if (!current.moved) selectedIds = new Set()
+        syncSelection()
+        updateHud()
+        return
+      }
+
+      if (!commit || !current.moved) {
+        if (current.mode === 'move' && !current.moved) selectedIds = new Set([current.id])
+        syncSelection()
+        updateHud()
+        return
+      }
+      if (!current.valid || !current.anchor) {
+        toast(current.reason === 'occupied'
+          ? (current.origins?.length > 1 ? 'Группа пересекает другие поселения' : 'Эти клетки уже заняты')
+          : (current.origins?.length > 1 ? 'Группа не помещается на поле' : 'Наведите поселение на свободные клетки поля'))
+        syncSelection()
+        return
+      }
+      if (current.mode === 'add') {
+        const settlement = {
+          id: nextId,
+          typeId: current.typeId,
+          c: current.anchor.c,
+          r: current.anchor.r,
+          n: nextSerial(current.typeId),
+        }
+        nextId += 1
+        settlements.push(settlement)
+        selectedIds = new Set([settlement.id])
+      } else {
+        for (const origin of current.origins) {
+          const settlement = settlements.find((item) => item.id === origin.id)
+          settlement.c = origin.c + current.delta.c
+          settlement.r = origin.r + current.delta.r
+        }
+        selectedIds = new Set(current.origins.map((item) => item.id))
+      }
+      renderSettlements()
+      updateHud()
+      saveState()
+      hideToast()
+    }
+
+    function copySelected() {
+      const selected = settlements.filter((item) => selectedIds.has(item.id))
+      if (!selected.length) {
+        toast('Сначала выделите поселения')
+        return
+      }
+      const anchorC = Math.min(...selected.map((item) => item.c))
+      const anchorR = Math.min(...selected.map((item) => item.r))
+      clipboard = {
+        anchor: { c: anchorC, r: anchorR },
+        items: selected.map((item) => ({
+          typeId: item.typeId,
+          dc: item.c - anchorC,
+          dr: item.r - anchorR,
+        })),
+      }
+      updateHud()
+      toast(`Скопировано: ${countLabel(clipboard.items.length)}`)
+    }
+
+    function pasteClipboard() {
+      if (!clipboard?.items.length) {
+        toast('Нечего вставлять')
+        return
+      }
+      const spot = findPasteOrigin(clipboard.items, clipboard.anchor.c + 2, clipboard.anchor.r)
+      if (!spot) {
+        toast('Нет места для вставки')
+        return
+      }
+      const created = []
+      for (const item of clipboard.items) {
+        const settlement = {
+          id: nextId,
+          typeId: item.typeId,
+          c: spot.c + item.dc,
+          r: spot.r + item.dr,
+          n: nextSerial(item.typeId),
+        }
+        nextId += 1
+        settlements.push(settlement)
+        created.push(settlement.id)
+      }
+      selectedIds = new Set(created)
+      renderSettlements()
+      updateHud()
+      saveState()
+      toast(`Вставлено: ${countLabel(created.length)}`)
+    }
+
+    function findPasteOrigin(items, preferC, preferR) {
+      let best = null
+      let bestDist = Infinity
+      for (let r = 0; r <= rows - 2; r += 1) {
+        for (let c = 0; c <= cols - 2; c += 1) {
+          const dist = Math.abs(c - preferC) + Math.abs(r - preferR)
+          if (dist >= bestDist) continue
+          const origins = items.map((item, index) => ({
+            id: -(index + 1),
+            c: c + item.dc,
+            r: r + item.dr,
+          }))
+          if (groupShiftReason(origins, 0, 0) === 'ok') {
+            best = { c, r }
+            bestDist = dist
+          }
+        }
+      }
+      return best
+    }
+
+    function removeSelected() {
+      if (!selectedIds.size) return
+      const removed = settlements.filter((item) => selectedIds.has(item.id))
+      settlements = settlements.filter((item) => !selectedIds.has(item.id))
+      selectedIds = new Set()
+      renderSettlements()
+      updateHud()
+      saveState()
+      if (removed.length === 1) toast(`${settlementLabel(removed[0])} убрано`)
+      else if (removed.length) toast(`Убрано: ${countLabel(removed.length)}`)
+    }
+
+    function placeNew(typeId) {
+      const spot = firstFreeAnchor()
+      if (!spot) {
+        toast('На поле нет свободного места')
+        return
+      }
+      const settlement = {
+        id: nextId,
+        typeId,
+        c: spot.c,
+        r: spot.r,
+        n: nextSerial(typeId),
+      }
+      nextId += 1
+      settlements.push(settlement)
+      selectedIds = new Set([settlement.id])
+      renderSettlements()
+      updateHud()
+      saveState()
+      hideToast()
+    }
+
+    function applySize() {
+      const nextCols = readSize(colsInput.value)
+      const nextRows = readSize(rowsInput.value)
+      if (nextCols == null || nextRows == null) {
+        toast(`Размер поля — целое число от ${MIN_SIZE} до ${MAX_SIZE}`)
+        colsInput.value = String(cols)
+        rowsInput.value = String(rows)
+        return
+      }
+      if (nextCols === cols && nextRows === rows) return
+      cols = nextCols
+      rows = nextRows
+      const before = settlements.length
+      settlements = settlements.filter((item) => clusterFits(item.c, item.r))
+      selectedIds = new Set([...selectedIds].filter((id) => settlements.some((item) => item.id === id)))
+      const removed = before - settlements.length
+      layout()
+      renderSettlements()
+      updateHud()
+      saveState()
+      if (removed) toast(`Поле ${cols}×${rows}. Не поместилось и снято: ${countLabel(removed)}`)
+      else hideToast()
+    }
+
+    function chooseAnchor(x, y, ignoreId) {
+      const hit = cellFromPoint(x, y)
+      const occupied = occupiedMap(ignoreId)
+      const scored = [
+        [hit.c, hit.r],
+        [hit.c - 1, hit.r],
+        [hit.c, hit.r - 1],
+        [hit.c - 1, hit.r - 1],
+      ].map(([ac, ar]) => {
+        const cells = clusterCells(ac, ar)
+        const inBounds = cells.every((cell) => cell.c >= 0 && cell.r >= 0 && cell.c < cols && cell.r < rows)
+        const free = cells.every((cell) => !occupied.has(`${cell.c},${cell.r}`))
+        const center = clusterCenter(ac, ar)
+        return { ac, ar, inBounds, free, dist: Math.hypot(center.x - x, center.y - y) }
+      })
+      const nearest = Math.min(...scored.map((item) => item.dist))
+      return scored
+        .filter((item) => item.dist - nearest <= 4)
+        .sort((a, b) => rank(a) - rank(b) || a.dist - b.dist)[0]
+    }
+
+    function rank(item) {
+      if (item.inBounds && item.free) return 0
+      if (item.inBounds) return 1
+      return 2
+    }
+
+    function occupiedMap(ignore) {
+      const skip = ignore instanceof Set ? ignore : new Set(ignore == null ? [] : [ignore])
+      const map = new Set()
+      for (const settlement of settlements) {
+        if (skip.has(settlement.id)) continue
+        for (const cell of clusterCells(settlement.c, settlement.r)) {
+          map.add(`${cell.c},${cell.r}`)
+        }
+      }
+      return map
+    }
+
+    function clusterFits(c, r) {
+      return clusterCells(c, r).every((cell) => cell.c >= 0 && cell.r >= 0 && cell.c < cols && cell.r < rows)
+    }
+
+    function groupShiftReason(origins, dc, dr) {
+      const occupied = occupiedMap(new Set(origins.map((item) => item.id)))
+      const seen = new Set()
+      for (const origin of origins) {
+        const cells = clusterCells(origin.c + dc, origin.r + dr)
+        for (const cell of cells) {
+          if (cell.c < 0 || cell.r < 0 || cell.c >= cols || cell.r >= rows) return 'edge'
+          const key = `${cell.c},${cell.r}`
+          if (occupied.has(key) || seen.has(key)) return 'occupied'
+          seen.add(key)
+        }
+      }
+      return 'ok'
+    }
+
+    function firstFreeAnchor() {
+      for (let r = 0; r <= rows - 2; r += 1) {
+        for (let c = 0; c <= cols - 2; c += 1) {
+          if (clusterFits(c, r) && groupShiftReason([{ id: -1, c, r }], 0, 0) === 'ok') return { c, r }
+        }
+      }
+      return null
+    }
+
+    function renderGroupPreview(origins, dc, dr, valid) {
+      replaceChildren(previewLayer)
+      for (const origin of origins) {
+        const settlement = settlements.find((item) => item.id === origin.id)
+        previewLayer.append(buildCluster(origin.typeId, origin.c + dc, origin.r + dr, {
+          label: settlementLabel(settlement),
+          ghost: true,
+          valid,
+        }))
+      }
+    }
+
+    function renderMarquee(x1, y1, x2, y2) {
+      replaceChildren(previewLayer)
+      previewLayer.append(svgEl('rect', {
+        class: 'marquee',
+        x: Math.min(x1, x2),
+        y: Math.min(y1, y2),
+        width: Math.abs(x2 - x1),
+        height: Math.abs(y2 - y1),
+      }))
+    }
+
+    function settlementsInside(x1, y1, x2, y2) {
+      const rect = {
+        minX: Math.min(x1, x2),
+        maxX: Math.max(x1, x2),
+        minY: Math.min(y1, y2),
+        maxY: Math.max(y1, y2),
+      }
+      return settlements.filter((settlement) => {
+        const bounds = clusterBounds(settlement.c, settlement.r)
+        return bounds.minX <= rect.maxX && bounds.maxX >= rect.minX && bounds.minY <= rect.maxY && bounds.maxY >= rect.minY
+      })
+    }
+
+    function clusterBounds(c, r) {
+      const points = outerDiamond(c, r)
+      const xs = points.map((point) => point[0])
+      const ys = points.map((point) => point[1])
+      return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+    }
+
+    function clusterCells(c, r) {
+      return [
+        { c, r },
+        { c: c + 1, r },
+        { c, r: r + 1 },
+        { c: c + 1, r: r + 1 },
+      ]
+    }
+
+    function cellCenter(c, r) {
+      return {
+        x: G.originX + (c - r) * G.h,
+        y: G.originY + (c + r) * G.h,
+      }
+    }
+
+    function clusterCenter(c, r) {
+      return {
+        x: G.originX + (c - r) * G.h,
+        y: G.originY + (c + r + 1) * G.h,
+      }
+    }
+
+    function cellFromPoint(x, y) {
+      const dx = x - G.originX
+      const dy = y - G.originY
+      const c = Math.round((dx + dy) / G.cellSize)
+      const r = Math.round((dy - dx) / G.cellSize)
+      const center = cellCenter(c, r)
+      const inside = Math.abs(x - center.x) + Math.abs(y - center.y) <= G.h + 0.01
+      return { c, r, inside }
+    }
+
+    function outerDiamond(c, r) {
+      const top = cellCenter(c, r)
+      const right = cellCenter(c + 1, r)
+      const bottom = cellCenter(c + 1, r + 1)
+      const left = cellCenter(c, r + 1)
+      return [
+        [top.x, top.y - G.h],
+        [right.x + G.h, right.y],
+        [bottom.x, bottom.y + G.h],
+        [left.x - G.h, left.y],
+      ]
+    }
+
+    function mapOutline() {
+      const top = cellCenter(0, 0)
+      const right = cellCenter(cols - 1, 0)
+      const bottom = cellCenter(cols - 1, rows - 1)
+      const left = cellCenter(0, rows - 1)
+      return [
+        [top.x, top.y - G.h],
+        [right.x + G.h, right.y],
+        [bottom.x, bottom.y + G.h],
+        [left.x - G.h, left.y],
+      ]
+    }
+
+    function diamond(cx, cy, radius) {
+      return [[cx, cy - radius], [cx + radius, cy], [cx, cy + radius], [cx - radius, cy]]
+    }
+
+    function gap() {
+      return Math.min(2, G.cellSize * 0.04)
+    }
+
+    function clientToSvg(clientX, clientY) {
+      const point = svg.createSVGPoint()
+      point.x = clientX
+      point.y = clientY
+      const matrix = svg.getScreenCTM()
+      if (!matrix) return { x: 0, y: 0 }
+      const mapped = point.matrixTransform(matrix.inverse())
+      return { x: mapped.x, y: mapped.y }
+    }
+
+    function typeById(id) {
+      return TYPES.find((type) => type.id === id)
+    }
+
+    function nextSerial(typeId) {
+      return 1 + settlements
+        .filter((item) => item.typeId === typeId)
+        .reduce((max, item) => Math.max(max, item.n), 0)
+    }
+
+    function settlementLabel(settlement) {
+      return `${typeById(settlement.typeId).name} ${settlement.n}`
+    }
+
+    function syncSelection() {
+      settlementLayer.querySelectorAll('.settlement').forEach((group) => {
+        const id = Number(group.dataset.id)
+        group.classList.toggle('is-selected', selectedIds.has(id))
+        group.classList.toggle('is-source', Boolean(
+          drag?.moved && drag.mode === 'move' && drag.origins?.some((item) => item.id === id),
+        ))
+      })
+    }
+
+    function syncCards() {
+      document.querySelectorAll('.card').forEach((card) => {
+        card.classList.toggle('is-armed', Boolean(drag?.moved && drag.mode === 'add' && drag.typeId === card.dataset.type))
+      })
+    }
+
+    function updateHud() {
+      countEl.textContent = String(settlements.length)
+      const selected = settlements.filter((item) => selectedIds.has(item.id))
+      if (!selected.length) selectedEl.textContent = '—'
+      else if (selected.length === 1) selectedEl.textContent = settlementLabel(selected[0])
+      else selectedEl.textContent = countLabel(selected.length)
+      removeBtn.disabled = !selected.length
+      removeBtn.textContent = selected.length > 1 ? 'Убрать выбранные' : 'Убрать выбранное'
+      copyBtn.disabled = !selected.length
+      pasteBtn.disabled = !clipboard?.items.length
+      clearBtn.disabled = settlements.length === 0
+      if (document.activeElement !== colsInput) colsInput.value = String(cols)
+      if (document.activeElement !== rowsInput) rowsInput.value = String(rows)
+    }
+
+    function updateFoot() {
+      document.getElementById('board-foot').textContent = `Поле ${cols}×${rows} · поселение = 2×2`
+    }
+
+    function countLabel(n) {
+      const mod10 = n % 10
+      const mod100 = n % 100
+      const word = mod10 === 1 && mod100 !== 11
+        ? 'объект'
+        : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+          ? 'объекта'
+          : 'объектов'
+      return `${n} ${word}`
+    }
+
+    function readSize(value) {
+      const number = Number(value)
+      if (!Number.isInteger(number) || number < MIN_SIZE || number > MAX_SIZE) return null
+      return number
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY)
+        if (!raw) return
+        const data = JSON.parse(raw)
+        const nextCols = readSize(data.cols)
+        const nextRows = readSize(data.rows)
+        if (nextCols != null) cols = nextCols
+        if (nextRows != null) rows = nextRows
+        if (!Array.isArray(data.settlements)) return
+        settlements = data.settlements
+          .filter((item) => item && typeById(item.typeId) && Number.isInteger(item.c) && Number.isInteger(item.r))
+          .map((item) => ({
+            id: Number(item.id),
+            typeId: item.typeId,
+            c: item.c,
+            r: item.r,
+            n: Number(item.n) || 1,
+          }))
+          .filter((item) => Number.isInteger(item.id) && item.id > 0 && clusterFits(item.c, item.r))
+        const maxId = settlements.reduce((max, item) => Math.max(max, item.id), 0)
+        nextId = Math.max(maxId + 1, Number.isInteger(data.nextId) ? data.nextId : 1)
+      } catch {
+        settlements = []
+        nextId = 1
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          cols,
+          rows,
+          nextId,
+          settlements: settlements.map((item) => ({
+            id: item.id,
+            typeId: item.typeId,
+            c: item.c,
+            r: item.r,
+            n: item.n,
+          })),
+        }))
+      } catch {
+        toast('Не удалось сохранить поле в браузере')
+      }
+    }
+
+    function toast(message) {
+      const node = document.getElementById('toast')
+      node.textContent = message
+      node.classList.add('show')
+      clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => node.classList.remove('show'), 1800)
+    }
+
+    function hideToast() {
+      clearTimeout(toastTimer)
+      document.getElementById('toast').classList.remove('show')
+    }
+
+    function shade(hex, amount) {
+      const value = Number.parseInt(hex.slice(1), 16)
+      const mix = (channel) => {
+        const target = amount < 0 ? 0 : 255
+        return Math.round(channel + (target - channel) * Math.abs(amount))
+      }
+      const channels = [mix((value >> 16) & 255), mix((value >> 8) & 255), mix(value & 255)]
+      return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
+    }
+
+    function footprintSvg(color) {
+      const tones = [shade(color, 0.16), shade(color, 0.05), shade(color, -0.04), shade(color, -0.14)]
+      const shapes = [
+        '20,1 30,11 20,21 10,11',
+        '30,11 40,21 30,31 20,21',
+        '10,11 20,21 10,31 0,21',
+        '20,21 30,31 20,41 10,31',
+      ]
+      return `<svg viewBox="-1 -1 42 43" aria-hidden="true">${shapes.map((points, index) => `<polygon points="${points}" fill="${tones[index]}" stroke="rgba(255,255,255,.5)" stroke-width="0.8"></polygon>`).join('')}</svg>`
+    }
+
+    function selfCheck() {
+      const origin = cellCenter(2, 3)
+      const neighbor = cellCenter(3, 3)
+      if (Math.abs(neighbor.x - origin.x - G.h) > 0.001 || Math.abs(neighbor.y - origin.y - G.h) > 0.001) {
+        throw new Error('Сетка: неверный шаг клеток')
+      }
+      const back = cellFromPoint(origin.x, origin.y)
+      if (back.c !== 2 || back.r !== 3 || !back.inside) {
+        throw new Error('Сетка: обратное преобразование не сошлось')
+      }
+      const center = clusterCenter(2, 3)
+      const average = clusterCells(2, 3).reduce((acc, cell) => {
+        const point = cellCenter(cell.c, cell.r)
+        acc.x += point.x
+        acc.y += point.y
+        return acc
+      }, { x: 0, y: 0 })
+      if (Math.abs(average.x / 4 - center.x) > 0.001 || Math.abs(average.y / 4 - center.y) > 0.001) {
+        throw new Error('Кластер 2×2: центр не совпал с четырьмя клетками')
+      }
+    }
+
+    function svgEl(name, attrs, text) {
+      const node = document.createElementNS(SVG_NS, name)
+      for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, String(value))
+      if (text != null) node.textContent = text
+      return node
+    }
+
+    function pointsAttr(pts) {
+      return pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')
+    }
+
+    function replaceChildren(node) {
+      while (node.firstChild) node.removeChild(node.firstChild)
+    }
+  </script>
+</body>
+</html>
