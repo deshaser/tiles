@@ -2,8 +2,24 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Поселения — поле 2×2</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Поселения</title>
+    <meta name="description" content="Ромбическое поле: ставьте деревни и города на клетки 2×2, двигайте карту и собирайте поселения.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Поселения">
+    <meta property="og:description" content="Ромбическое поле: ставьте деревни и города на клетки 2×2, двигайте карту и собирайте поселения.">
+    <meta property="og:image" content="poseleniya-preview.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Поселения — ромбическое поле из четырёх клеток">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Поселения">
+    <meta name="twitter:description" content="Ромбическое поле: ставьте деревни и города на клетки 2×2, двигайте карту и собирайте поселения.">
+    <meta name="twitter:image" content="poseleniya-preview.png">
+    <link rel="icon" type="image/png" href="poseleniya-icon.png">
+    <link rel="apple-touch-icon" href="poseleniya-icon.png">
   <style>
     :root {
       color-scheme: dark;
@@ -38,53 +54,29 @@
     }
 
     header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      padding: 16px 22px 12px;
+      padding: 8px 12px;
     }
 
-    h1 {
+    .toolbar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      margin: 0;
-      font-size: 28px;
-      line-height: 1;
-      letter-spacing: -0.03em;
-    }
-
-    h1::before {
-      content: "";
-      width: 14px;
-      height: 14px;
-      margin-right: 12px;
-      border-radius: 2px;
-      background: linear-gradient(135deg, #f0d7a2, #2f9e6b);
-      transform: rotate(45deg);
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-    }
-
-    header p {
-      margin: 8px 0 0;
-      max-width: 68ch;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.45;
+      gap: 8px;
+      min-width: 0;
     }
 
     main {
       flex: 1;
       min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 332px;
-      gap: 16px;
-      padding: 0 16px 16px;
+      display: flex;
+      padding: 0 12px 12px;
     }
 
     .board-wrap {
       position: relative;
       touch-action: none;
+      flex: 1;
+      width: 100%;
       min-width: 0;
       min-height: 0;
       display: flex;
@@ -97,26 +89,15 @@
       box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.28);
     }
 
-    .board-label,
     .board-foot {
       position: absolute;
       z-index: 2;
-      pointer-events: none;
-      color: var(--gold);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .board-label { top: 14px; left: 16px; }
-    .board-foot {
       left: 16px;
       bottom: 14px;
-      letter-spacing: 0.04em;
-      text-transform: none;
-      font-weight: 700;
+      pointer-events: none;
       color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
     }
 
     svg { display: block; max-width: 100%; max-height: 100%; }
@@ -127,7 +108,7 @@
       stroke-linejoin: miter;
       vector-effect: non-scaling-stroke;
       transition: fill 0.08s linear;
-      cursor: crosshair;
+      cursor: grab;
     }
 
     .marquee {
@@ -176,49 +157,20 @@
       pointer-events: none;
     }
 
-    aside {
-      min-height: 0;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 16px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: rgba(20, 28, 24, 0.94);
-    }
-
-    .kicker {
-      margin: 0;
-      color: var(--gold);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    aside .lead {
-      margin: 0;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.45;
-    }
-
     .palette {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .card {
-      display: grid;
-      grid-template-columns: 52px 1fr auto;
-      gap: 10px;
+      display: flex;
       align-items: center;
-      width: 100%;
-      padding: 8px 10px;
+      gap: 6px;
+      width: auto;
+      padding: 3px 3px 3px 8px;
       border: 1px solid #355043;
-      border-radius: 14px;
+      border-radius: 999px;
       background: #1b2822;
       color: inherit;
       font: inherit;
@@ -233,111 +185,139 @@
       box-shadow: 0 0 0 1px var(--tone);
     }
 
-    .mark { width: 48px; height: 48px; }
-    .mark svg { display: block; width: 48px; height: 48px; }
-    .card .name { display: block; font-size: 16px; font-weight: 800; }
-    .card .size { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+    .mark { width: 26px; height: 26px; flex: none; }
+    .mark svg { display: block; width: 26px; height: 26px; }
+    .card .name { font-size: 13px; font-weight: 800; }
+    .card .size { display: none; }
 
     .plus {
-      width: 44px;
-      height: 44px;
+      width: 32px;
+      height: 32px;
       border: 1px solid #4d6d5c;
-      border-radius: 12px;
+      border-radius: 50%;
       background: #24362c;
       color: var(--text);
       font: inherit;
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 500;
       line-height: 1;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .plus:hover { border-color: var(--tone); color: #fff; }
 
-    .size-form { display: flex; flex-direction: column; gap: 8px; }
-    .size-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .size-row label {
+    .size-form {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700;
+      align-items: center;
+      gap: 4px;
     }
-    .size-row input {
-      width: 100%;
-      min-height: 44px;
-      padding: 8px 10px;
+
+    .size-form input {
+      width: 52px;
+      height: 32px;
+      padding: 0 6px;
       border: 1px solid #3d5c4c;
-      border-radius: 10px;
+      border-radius: 8px;
       background: #101815;
       color: var(--text);
       font: inherit;
+      font-size: 13px;
       font-weight: 800;
+      text-align: center;
       touch-action: manipulation;
       user-select: text;
       -webkit-user-select: text;
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .times { color: var(--muted); font-size: 13px; font-weight: 700; }
 
-    .stat {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #101815;
-      border: 1px solid rgba(255, 255, 255, 0.04);
-    }
-
-    .stat span {
-      display: block;
+    .hud {
       color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .stat strong {
-      display: block;
-      margin-top: 4px;
-      font-size: 16px;
+      font-size: 12px;
       font-weight: 800;
     }
 
-    .actions { display: flex; flex-direction: column; gap: 8px; }
-    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-    .btn {
-      width: 100%;
-      min-height: 44px;
-      padding: 10px 12px;
-      border-radius: 12px;
+    .icon-btn {
+      height: 32px;
+      padding: 0 10px;
       border: 1px solid #3d5c4c;
-      background: #24362c;
-      color: var(--text);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
       font: inherit;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       touch-action: manipulation;
     }
 
-    .btn:hover:not(:disabled) { border-color: #8fb39e; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.quiet {
-      background: transparent;
-      color: var(--muted);
-      font-weight: 700;
+    .icon-btn:hover:not(:disabled) { border-color: #8fb39e; color: var(--text); }
+    .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #menu {
+      position: fixed;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      min-width: 156px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(16, 22, 18, 0.96);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
     }
 
-    .help {
-      margin: 0;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.45;
+    #menu.show { display: flex; }
+
+    #menu button {
+      min-height: 40px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #menu button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+    #menu button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .zoom-controls {
+      position: absolute;
+      z-index: 3;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .zoom-controls button {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(16, 22, 18, 0.92);
+      color: var(--text);
+      font: inherit;
+      font-size: 20px;
+      line-height: 1;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .zoom-controls button:hover { border-color: #8fb39e; }
+    .zoom-controls button.is-on {
+      border-color: #f3d48a;
+      color: #f3d48a;
+      background: rgba(243, 212, 138, 0.12);
     }
 
     #chip {
@@ -387,26 +367,14 @@
 
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    body.is-select-mode .cell { cursor: crosshair; }
     body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+    body.is-panning, body.is-panning * { cursor: grabbing !important; }
     body.is-selecting, body.is-selecting * { cursor: crosshair !important; }
 
-    @media (max-width: 980px) {
-      body { height: auto; min-height: 100%; overflow: auto; }
-      main { grid-template-columns: 1fr; }
-      .board-wrap { height: min(72vh, calc(100svh - 230px)); min-height: 260px; }
-      .actions {
-        position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: calc(10px + env(safe-area-inset-bottom));
-        z-index: 25;
-        padding: 8px;
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        background: rgba(16, 22, 18, 0.96);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      }
-      #toast { bottom: calc(168px + env(safe-area-inset-bottom)); }
+    @media (max-width: 720px) {
+      .card .name { display: none; }
+      .icon-btn { padding: 0 8px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -416,53 +384,38 @@
 </head>
 <body>
   <header>
-    <div>
-      <h1>Поселения</h1>
-      <p>Поле из квадратов, повёрнутых на 45°. Поселение занимает ромб 2×2: перетащите карточку или нажмите «+».</p>
+    <div class="toolbar">
+      <div class="palette" id="palette"></div>
+      <form class="size-form" id="size-form">
+        <input id="cols-input" name="cols" type="number" min="2" max="80" step="1" value="30" inputmode="numeric" aria-label="Ширина поля">
+        <span class="times" aria-hidden="true">×</span>
+        <input id="rows-input" name="rows" type="number" min="2" max="80" step="1" value="30" inputmode="numeric" aria-label="Высота поля">
+        <button class="icon-btn" type="submit" aria-label="Применить размер">OK</button>
+      </form>
+      <span class="hud" id="count" title="На поле">0</span>
+      <span class="hud" id="selected" title="Выбрано" hidden></span>
+      <button class="icon-btn" id="clear" type="button" disabled>Очистить</button>
     </div>
   </header>
 
   <main>
     <section class="board-wrap" id="board-wrap">
-      <div class="board-label">Игровое поле</div>
       <svg id="board" role="application" aria-label="Поле поселений"></svg>
-      <div class="board-foot" id="board-foot">Поле 50×50 · поселение = 2×2</div>
+      <div class="zoom-controls">
+        <button type="button" id="select-mode" aria-pressed="false" aria-label="Выделение рамкой. Обычное перетаскивание двигает карту">▢</button>
+        <button type="button" id="zoom-in" aria-label="Приблизить">+</button>
+        <button type="button" id="zoom-out" aria-label="Отдалить">−</button>
+        <button type="button" id="zoom-fit" aria-label="Показать всё поле">⊡</button>
+      </div>
+      <div class="board-foot" id="board-foot">Поле 30×30 · поселение = 2×2</div>
     </section>
-
-    <aside>
-      <p class="kicker">Новые поселения</p>
-      <p class="lead">Перетащите карточку на поле или нажмите «+». Карточки не расходуются.</p>
-      <div class="palette" id="palette"></div>
-
-      <form class="size-form" id="size-form">
-        <p class="kicker">Размер поля</p>
-        <div class="size-row">
-          <label>Ширина
-            <input id="cols-input" name="cols" type="number" min="2" max="80" step="1" value="50" inputmode="numeric">
-          </label>
-          <label>Высота
-            <input id="rows-input" name="rows" type="number" min="2" max="80" step="1" value="50" inputmode="numeric">
-          </label>
-        </div>
-        <button class="btn" id="apply-size" type="submit">Применить размер</button>
-      </form>
-
-      <div class="stats">
-        <div class="stat"><span>На поле</span><strong id="count">0</strong></div>
-        <div class="stat"><span>Выбрано</span><strong id="selected">—</strong></div>
-      </div>
-
-      <div class="actions">
-        <div class="action-row">
-          <button class="btn" id="copy" type="button" disabled>Копировать</button>
-          <button class="btn" id="paste" type="button" disabled>Вставить</button>
-        </div>
-        <button class="btn" id="remove" type="button" disabled>Убрать выбранное</button>
-        <button class="btn quiet" id="clear" type="button" disabled>Очистить поле</button>
-      </div>
-      <p class="help">Рамка, перетаскивание и «+» работают и пальцем. Ctrl/Cmd+C и Ctrl/Cmd+V копируют и вставляют выделение — на телефоне те же кнопки. Delete снимает выбранные. Размер и объекты сохраняются в браузере.</p>
-    </aside>
   </main>
+
+  <div id="menu" hidden>
+    <button type="button" id="copy" disabled>Копировать</button>
+    <button type="button" id="paste" disabled>Вставить</button>
+    <button type="button" id="remove" disabled>Убрать</button>
+  </div>
 
   <div id="chip" aria-hidden="true"><i></i><span></span></div>
   <div id="toast" role="status"></div>
@@ -473,8 +426,9 @@
      * Сосед (c+1, r) лежит вправо-вниз, сосед (c, r+1) — влево-вниз.
      * Поселение занимает кластер 2×2; якорь — его верхняя клетка.
      */
-    let cols = 50
-    let rows = 50
+    let cols = 30
+    let rows = 30
+    const LONG_PRESS_MS = 520
     const PAD = 18
     const DRAG_SLOP = 5
     const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -504,6 +458,7 @@
     const clearBtn = document.getElementById('clear')
     const copyBtn = document.getElementById('copy')
     const pasteBtn = document.getElementById('paste')
+    const menu = document.getElementById('menu')
 
     const defs = svgEl('defs')
     const bg = svgEl('rect', { fill: 'url(#bg)' })
@@ -521,6 +476,17 @@
     let clipboard = null
     let drag = null
     let toastTimer = 0
+    let zoom = 1
+    let panX = 0
+    let panY = 0
+    let spaceDown = false
+    let selectMode = false
+    let pinch = null
+    let menuPasteAt = null
+    let pendingGesture = null
+    const activePointers = new Map()
+    const MIN_ZOOM = 0.5
+    const MAX_ZOOM = 5
 
     const colsInput = document.getElementById('cols-input')
     const rowsInput = document.getElementById('rows-input')
@@ -538,7 +504,7 @@
       plus.type = 'button'
       plus.className = 'plus'
       plus.textContent = '+'
-      plus.setAttribute('aria-label', `Поставить ${type.place} на первое свободное место`)
+      plus.setAttribute('aria-label', `Поставить ${type.place} в центр видимой области`)
       plus.addEventListener('pointerdown', (event) => event.stopPropagation())
       plus.addEventListener('click', () => placeNew(type.id))
       card.append(plus)
@@ -550,39 +516,76 @@
       palette.append(card)
     }
 
-    svg.addEventListener('contextmenu', (event) => event.preventDefault())
+    svg.addEventListener('contextmenu', (event) => {
+      event.preventDefault()
+      openMenuForSelection(event.target, event.clientX, event.clientY)
+    })
     document.addEventListener('contextmenu', (event) => {
-      if (event.target.closest?.('.card, #board, .actions')) event.preventDefault()
+      if (event.target.closest?.('.card, #board, #menu')) event.preventDefault()
+    })
+    document.addEventListener('pointerdown', (event) => {
+      if (!event.target.closest?.('#menu')) hideMenu()
     })
 
     svg.addEventListener('pointerdown', (event) => {
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (activePointers.size >= 2) {
+        cancelPending()
+        if (drag) endDrag({ pointerId: drag.pointerId }, false)
+        beginPinch()
+        return
+      }
+      if (event.button === 1 || (event.button === 0 && spaceDown)) {
+        startPan(event)
+        return
+      }
       if (event.button !== 0) return
       const group = event.target.closest?.('.settlement')
       if (!group) {
-        startDrag(event, { mode: 'marquee', previousSelection: new Set(selectedIds) })
+        hideMenu()
+        if (event.pointerType === 'touch') {
+          armBoardTouch(event)
+          return
+        }
+        if (selectMode || event.shiftKey) {
+          startDrag(event, { mode: 'marquee', previousSelection: new Set(selectedIds) })
+        } else {
+          startPan(event)
+        }
         return
       }
       const id = Number(group.dataset.id)
-      const grabbed = settlements.find((item) => item.id === id)
-      if (!selectedIds.has(id)) selectedIds = new Set([id])
-      const origins = settlements
-        .filter((item) => selectedIds.has(item.id))
-        .map((item) => ({ id: item.id, typeId: item.typeId, c: item.c, r: item.r }))
-      syncSelection()
-      updateHud()
-      startDrag(event, {
-        mode: 'move',
-        id,
-        typeId: grabbed.typeId,
-        grabC: grabbed.c,
-        grabR: grabbed.r,
-        origins,
-      })
+      if (event.pointerType === 'touch') {
+        armTouch(event, id)
+        return
+      }
+      beginMove(event, id)
+    })
+    window.addEventListener('pointerup', trackPointerEnd)
+    window.addEventListener('pointercancel', trackPointerEnd)
+    wrap.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12
+      zoomBy(factor, event.clientX, event.clientY)
+    }, { passive: false })
+    document.getElementById('zoom-in').addEventListener('click', () => zoomFromCenter(1.25))
+    document.getElementById('zoom-out').addEventListener('click', () => zoomFromCenter(1 / 1.25))
+    document.getElementById('zoom-fit').addEventListener('click', () => resetView())
+    document.getElementById('select-mode').addEventListener('click', () => {
+      selectMode = !selectMode
+      const button = document.getElementById('select-mode')
+      button.classList.toggle('is-on', selectMode)
+      button.setAttribute('aria-pressed', String(selectMode))
+      document.body.classList.toggle('is-select-mode', selectMode)
     })
 
-    copyBtn.addEventListener('click', () => copySelected())
-    pasteBtn.addEventListener('click', () => pasteClipboard())
-    removeBtn.addEventListener('click', () => removeSelected())
+    copyBtn.addEventListener('click', () => { hideMenu(); copySelected() })
+    pasteBtn.addEventListener('click', () => {
+      const at = menuPasteAt
+      hideMenu()
+      pasteClipboard(at)
+    })
+    removeBtn.addEventListener('click', () => { hideMenu(); removeSelected() })
     clearBtn.addEventListener('click', () => {
       if (!settlements.length) return
       settlements = []
@@ -613,7 +616,12 @@
         if (!event.repeat) pasteClipboard()
         return
       }
+      if (event.code === 'Space' && !event.target.matches?.('input, textarea, button')) {
+        event.preventDefault()
+        spaceDown = true
+      }
       if (event.key === 'Escape') {
+        hideMenu()
         if (drag) endDrag(event, false)
         selectedIds = new Set()
         syncSelection()
@@ -625,7 +633,11 @@
       }
     })
 
+    window.addEventListener('keyup', (event) => {
+      if (event.code === 'Space') spaceDown = false
+    })
     new ResizeObserver(() => layout()).observe(wrap)
+    window.addEventListener('resize', () => hideMenu())
     layout()
     updateHud()
 
@@ -669,9 +681,12 @@
         width,
         height,
       }
-      svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
       svg.setAttribute('width', String(width))
       svg.setAttribute('height', String(height))
+      zoom = 1
+      panX = 0
+      panY = 0
+      applyView()
       bg.setAttribute('width', String(width))
       bg.setAttribute('height', String(height))
       selfCheck()
@@ -736,7 +751,6 @@
         if (options.selected) group.classList.add('is-selected')
         if (options.source) group.classList.add('is-source')
         if (G.cellSize >= 18) group.setAttribute('filter', 'url(#shadow)')
-        group.append(svgEl('title', {}, `${options.label}. Перетащите, чтобы передвинуть`))
       }
       const offsets = [[0, 0, 0.16], [1, 0, 0.05], [0, 1, -0.03], [1, 1, -0.14]]
       for (const [dc, dr, light] of offsets) {
@@ -778,6 +792,280 @@
       return graphic
     }
 
+    function beginMove(event, id) {
+      hideMenu()
+      const grabbed = settlements.find((item) => item.id === id)
+      if (!grabbed) return
+      if (!selectedIds.has(id)) selectedIds = new Set([id])
+      const origins = settlements
+        .filter((item) => selectedIds.has(item.id))
+        .map((item) => ({ id: item.id, typeId: item.typeId, c: item.c, r: item.r }))
+      syncSelection()
+      updateHud()
+      startDrag(event, {
+        mode: 'move',
+        id,
+        typeId: grabbed.typeId,
+        grabC: grabbed.c,
+        grabR: grabbed.r,
+        origins,
+      })
+    }
+
+    function armTouch(event, id) {
+      const pointerId = event.pointerId
+      const startX = event.clientX
+      const startY = event.clientY
+      const wasSelected = selectedIds.has(id)
+      let pending = true
+      const timer = setTimeout(() => {
+        pending = false
+        detach()
+        if (!wasSelected) return
+        showMenu(startX, startY)
+      }, LONG_PRESS_MS)
+      const move = (touchEvent) => {
+        if (touchEvent.pointerId !== pointerId || !pending) return
+        if (Math.hypot(touchEvent.clientX - startX, touchEvent.clientY - startY) < DRAG_SLOP) return
+        pending = false
+        clearTimeout(timer)
+        detach()
+        beginMove(touchEvent, id)
+      }
+      const up = (touchEvent) => {
+        if (touchEvent.pointerId !== pointerId) return
+        clearTimeout(timer)
+        detach()
+        if (!pending) return
+        selectedIds = new Set([id])
+        syncSelection()
+        updateHud()
+      }
+      const detach = () => {
+        clearTimeout(timer)
+        if (pendingGesture?.cancel === detach) pendingGesture = null
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        window.removeEventListener('pointercancel', up)
+      }
+      pendingGesture = { cancel: detach }
+      window.addEventListener('pointermove', move, { passive: false })
+      window.addEventListener('pointerup', up)
+      window.addEventListener('pointercancel', up)
+      event.preventDefault()
+    }
+
+    function armBoardTouch(event) {
+      const pointerId = event.pointerId
+      const startX = event.clientX
+      const startY = event.clientY
+      let pending = true
+      const timer = setTimeout(() => {
+        if (!pending) return
+        pending = false
+        detach()
+        showMenu(startX, startY)
+      }, LONG_PRESS_MS)
+      const move = (touchEvent) => {
+        if (touchEvent.pointerId !== pointerId || !pending) return
+        if (Math.hypot(touchEvent.clientX - startX, touchEvent.clientY - startY) < DRAG_SLOP) return
+        pending = false
+        clearTimeout(timer)
+        detach()
+        if (selectMode) {
+          startDrag(touchEvent, { mode: 'marquee', previousSelection: new Set(selectedIds) })
+          if (!drag) return
+          drag.originX = startX
+          drag.originY = startY
+          const origin = clientToSvg(startX, startY)
+          drag.svgX = origin.x
+          drag.svgY = origin.y
+          applyMove()
+          return
+        }
+        startPan(touchEvent, startX, startY)
+      }
+      const up = (touchEvent) => {
+        if (touchEvent.pointerId !== pointerId) return
+        clearTimeout(timer)
+        detach()
+        if (!pending) return
+        selectedIds = new Set()
+        syncSelection()
+        updateHud()
+      }
+      const detach = () => {
+        clearTimeout(timer)
+        if (pendingGesture?.cancel === detach) pendingGesture = null
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        window.removeEventListener('pointercancel', up)
+      }
+      pendingGesture = { cancel: detach }
+      window.addEventListener('pointermove', move, { passive: false })
+      window.addEventListener('pointerup', up)
+      window.addEventListener('pointercancel', up)
+      event.preventDefault()
+    }
+
+    function cancelPending() {
+      pendingGesture?.cancel()
+      pendingGesture = null
+    }
+
+    function openMenuForSelection(target, x, y) {
+      const group = target?.closest?.('.settlement')
+      if (group && !selectedIds.has(Number(group.dataset.id))) {
+        hideMenu()
+        return
+      }
+      showMenu(x, y)
+    }
+
+    function showMenu(x, y) {
+      menuPasteAt = { x, y }
+      updateHud()
+      menu.hidden = false
+      menu.classList.add('show')
+      menu.style.left = '0px'
+      menu.style.top = '0px'
+      const rect = menu.getBoundingClientRect()
+      const left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))
+      let top = y - rect.height - 10
+      if (top < 8) top = Math.min(y + 12, window.innerHeight - rect.height - 8)
+      menu.style.left = `${left}px`
+      menu.style.top = `${Math.max(8, top)}px`
+    }
+
+    function hideMenu() {
+      menu.classList.remove('show')
+      menu.hidden = true
+    }
+
+    function applyView() {
+      if (!G) return
+      const viewW = G.width / zoom
+      const viewH = G.height / zoom
+      if (viewW >= G.width) {
+        panX = (G.width - viewW) / 2
+        panY = (G.height - viewH) / 2
+      } else {
+        panX = Math.min(Math.max(panX, 0), G.width - viewW)
+        panY = Math.min(Math.max(panY, 0), G.height - viewH)
+      }
+      svg.setAttribute('viewBox', `${panX} ${panY} ${viewW} ${viewH}`)
+    }
+
+    function zoomBy(factor, clientX, clientY) {
+      if (!G) return
+      const rect = svg.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      const anchor = clientToSvg(clientX, clientY)
+      const nx = (clientX - rect.left) / rect.width
+      const ny = (clientY - rect.top) / rect.height
+      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor))
+      if (Math.abs(next - zoom) < 0.001) return
+      zoom = next
+      const viewW = G.width / zoom
+      const viewH = G.height / zoom
+      panX = anchor.x - nx * viewW
+      panY = anchor.y - ny * viewH
+      applyView()
+    }
+
+    function zoomFromCenter(factor) {
+      const rect = svg.getBoundingClientRect()
+      zoomBy(factor, rect.left + rect.width / 2, rect.top + rect.height / 2)
+    }
+
+    function resetView() {
+      zoom = 1
+      panX = 0
+      panY = 0
+      applyView()
+    }
+
+    function panBy(dx, dy) {
+      if (!G) return
+      const rect = svg.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      panX -= dx * ((G.width / zoom) / rect.width)
+      panY -= dy * ((G.height / zoom) / rect.height)
+      applyView()
+    }
+
+    function startPan(event, originX = event.clientX, originY = event.clientY) {
+      hideMenu()
+      cancelPending()
+      event.preventDefault()
+      const pointerId = event.pointerId
+      let lastX = originX
+      let lastY = originY
+      panBy(event.clientX - originX, event.clientY - originY)
+      lastX = event.clientX
+      lastY = event.clientY
+      document.body.classList.add('is-panning')
+      let dragged = Math.hypot(event.clientX - originX, event.clientY - originY) >= DRAG_SLOP
+      const move = (panEvent) => {
+        if (panEvent.pointerId !== pointerId) return
+        panEvent.preventDefault()
+        if (Math.hypot(panEvent.clientX - originX, panEvent.clientY - originY) >= DRAG_SLOP) dragged = true
+        panBy(panEvent.clientX - lastX, panEvent.clientY - lastY)
+        lastX = panEvent.clientX
+        lastY = panEvent.clientY
+      }
+      const up = (panEvent) => {
+        if (panEvent.pointerId !== pointerId) return
+        document.body.classList.remove('is-panning')
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', up)
+        window.removeEventListener('pointercancel', up)
+        if (!dragged) clearSelection()
+      }
+      window.addEventListener('pointermove', move, { passive: false })
+      window.addEventListener('pointerup', up)
+      window.addEventListener('pointercancel', up)
+    }
+
+    function beginPinch() {
+      const points = [...activePointers.values()]
+      if (points.length < 2) return
+      pinch = {
+        dist: Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)),
+        midX: (points[0].x + points[1].x) / 2,
+        midY: (points[0].y + points[1].y) / 2,
+        zoom,
+        panX,
+        panY,
+      }
+      window.addEventListener('pointermove', onPinchMove, { passive: false })
+    }
+
+    function onPinchMove(event) {
+      if (!pinch || !activePointers.has(event.pointerId)) return
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      const points = [...activePointers.values()]
+      if (points.length < 2) return
+      event.preventDefault()
+      const dist = Math.max(1, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y))
+      const midX = (points[0].x + points[1].x) / 2
+      const midY = (points[0].y + points[1].y) / 2
+      zoom = pinch.zoom
+      panX = pinch.panX
+      panY = pinch.panY
+      applyView()
+      const factor = dist / pinch.dist
+      if (Math.abs(factor - 1) > 0.001) zoomBy(factor, pinch.midX, pinch.midY)
+      panBy(midX - pinch.midX, midY - pinch.midY)
+    }
+
+    function trackPointerEnd(event) {
+      activePointers.delete(event.pointerId)
+      if (activePointers.size >= 2) return
+      pinch = null
+      window.removeEventListener('pointermove', onPinchMove)
+    }
+
     function startDrag(event, payload) {
       if (drag) return
       event.preventDefault()
@@ -797,10 +1085,12 @@
         valid: false,
         reason: null,
         raf: 0,
-        captureEl: event.currentTarget,
+        captureEl: svg,
       }
       document.body.classList.add(payload.mode === 'marquee' ? 'is-selecting' : 'is-dragging')
-      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* поле всё равно слушает window */ }
+      const captureEl = typeof event.currentTarget?.setPointerCapture === 'function' ? event.currentTarget : svg
+      try { captureEl.setPointerCapture(event.pointerId) } catch { /* поле всё равно слушает window */ }
+      drag.captureEl = captureEl
       window.addEventListener('pointermove', onMove, { passive: false })
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onCancel)
@@ -836,17 +1126,20 @@
         return
       }
 
-      const movingCount = drag.origins?.length || 1
-      chip.classList.add('show')
-      chip.classList.toggle('bad', false)
-      chip.style.left = `${drag.clientX}px`
-      chip.style.top = `${drag.clientY}px`
-      chip.querySelector('i').style.background = typeById(drag.typeId).color
-      chip.querySelector('span').textContent = movingCount > 1 ? countLabel(movingCount) : typeById(drag.typeId).name
+      if (drag.mode === 'move') {
+        chip.classList.remove('show', 'bad')
+      } else {
+        chip.classList.add('show')
+        chip.classList.remove('bad')
+        chip.style.left = `${drag.clientX}px`
+        chip.style.top = `${drag.clientY}px`
+        chip.querySelector('i').style.background = typeById(drag.typeId).color
+        chip.querySelector('span').textContent = typeById(drag.typeId).name
+      }
       syncCards()
       syncSelection()
 
-      const point = clientToSvg(drag.clientX, drag.clientY + (drag.pointerType === 'touch' ? -48 : 0))
+      const point = clientToSvg(drag.clientX, drag.clientY)
       const hit = cellFromPoint(point.x, point.y)
       if (!hit.inside) {
         drag.anchor = null
@@ -865,7 +1158,6 @@
         drag.delta = { c: dc, r: dr }
         drag.reason = groupShiftReason(drag.origins, dc, dr)
         drag.valid = drag.reason === 'ok'
-        chip.classList.toggle('bad', !drag.valid)
         renderGroupPreview(drag.origins, dc, dr, drag.valid)
         return
       }
@@ -969,12 +1261,45 @@
       toast(`Скопировано: ${countLabel(clipboard.items.length)}`)
     }
 
-    function pasteClipboard() {
+    function anchorAtSvgPoint(x, y, items) {
+      const hit = cellFromPoint(x, y)
+      if (!hit.inside) return null
+      const choice = chooseAnchor(x, y, null)
+      const maxDc = Math.max(0, ...items.map((item) => item.dc))
+      const maxDr = Math.max(0, ...items.map((item) => item.dr))
+      return {
+        c: choice.ac - Math.round(maxDc / 2),
+        r: choice.ar - Math.round(maxDr / 2),
+      }
+    }
+
+    function pasteAnchorAt(clientX, clientY, items) {
+      const point = clientToSvg(clientX, clientY)
+      return anchorAtSvgPoint(point.x, point.y, items)
+    }
+
+    function visibleCenterAnchor(items) {
+      if (!G) return null
+      return anchorAtSvgPoint(panX + G.width / zoom / 2, panY + G.height / zoom / 2, items)
+    }
+
+    function pasteClipboard(at) {
       if (!clipboard?.items.length) {
         toast('Нечего вставлять')
         return
       }
-      const spot = findPasteOrigin(clipboard.items, clipboard.anchor.c + 2, clipboard.anchor.r)
+      let preferC = clipboard.anchor.c + 2
+      let preferR = clipboard.anchor.r
+      if (at) {
+        const target = pasteAnchorAt(at.x, at.y, clipboard.items)
+        if (!target) {
+          toast('Меню открыто не на поле')
+          return
+        }
+        preferC = target.c
+        preferR = target.r
+      }
+      const spot = findPasteOrigin(clipboard.items, preferC, preferR)
       if (!spot) {
         toast('Нет места для вставки')
         return
@@ -1020,6 +1345,13 @@
       return best
     }
 
+    function clearSelection() {
+      if (!selectedIds.size) return
+      selectedIds = new Set()
+      syncSelection()
+      updateHud()
+    }
+
     function removeSelected() {
       if (!selectedIds.size) return
       const removed = settlements.filter((item) => selectedIds.has(item.id))
@@ -1033,7 +1365,10 @@
     }
 
     function placeNew(typeId) {
-      const spot = firstFreeAnchor()
+      const prefer = visibleCenterAnchor([{ dc: 0, dr: 0 }])
+      const spot = prefer
+        ? findPasteOrigin([{ dc: 0, dr: 0 }], prefer.c, prefer.r)
+        : firstFreeAnchor()
       if (!spot) {
         toast('На поле нет свободного места')
         return
@@ -1298,11 +1633,13 @@
     function updateHud() {
       countEl.textContent = String(settlements.length)
       const selected = settlements.filter((item) => selectedIds.has(item.id))
-      if (!selected.length) selectedEl.textContent = '—'
-      else if (selected.length === 1) selectedEl.textContent = settlementLabel(selected[0])
-      else selectedEl.textContent = countLabel(selected.length)
+      selectedEl.hidden = !selected.length
+      selectedEl.textContent = !selected.length
+        ? ''
+        : selected.length === 1
+          ? settlementLabel(selected[0])
+          : countLabel(selected.length)
       removeBtn.disabled = !selected.length
-      removeBtn.textContent = selected.length > 1 ? 'Убрать выбранные' : 'Убрать выбранное'
       copyBtn.disabled = !selected.length
       pasteBtn.disabled = !clipboard?.items.length
       clearBtn.disabled = settlements.length === 0
